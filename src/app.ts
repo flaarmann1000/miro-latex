@@ -1,14 +1,5 @@
+import { boardPosition, META_KEY, type FormulaMeta } from './board';
 import { htmlToText, latexToPng, latexToSvg, parseSource, type RenderOptions } from './latex';
-
-/** Unter diesem Schlüssel speichern wir den LaTeX-Quelltext an jedem Formel-Bild. */
-const META_KEY = 'latex';
-
-interface FormulaMeta {
-  latex: string;
-  display: boolean;
-  color: string;
-  fontSize: number;
-}
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const srcEl = $<HTMLTextAreaElement>('src');
@@ -76,26 +67,6 @@ async function createFormulaImage(meta: FormulaMeta, x: number, y: number) {
   const image = await miro.board.createImage({ url: dataUrl, x, y, width });
   await image.setMetadata(META_KEY, meta as any);
   return image;
-}
-
-/**
- * Liegt ein Element in einem Frame, sind x/y relativ zum Frame.
- * createImage erwartet aber Board-Koordinaten – hier umrechnen.
- */
-async function boardPosition(item: any): Promise<{ x: number; y: number; parent: any | null }> {
-  if (!item.parentId || item.relativeTo === 'canvas_center') {
-    return { x: item.x, y: item.y, parent: null };
-  }
-  const parent = (await miro.board.getById(item.parentId)) as any;
-  if (item.relativeTo === 'parent_center') {
-    return { x: parent.x + item.x, y: parent.y + item.y, parent };
-  }
-  // parent_top_left (Standard für Elemente in Frames)
-  return {
-    x: parent.x - parent.width / 2 + item.x,
-    y: parent.y - parent.height / 2 + item.y,
-    parent,
-  };
 }
 
 /** Bild an der Stelle eines bestehenden Elements erzeugen (auch in Frames). */
@@ -258,6 +229,46 @@ convertBtn.addEventListener('click', async () => {
     setStatus(`${converted} Element(e) gerendert.` + (failed.length ? ` Fehler: ${failed.join('; ')}` : ''));
   } finally {
     convertBtn.disabled = false;
+  }
+});
+
+// ---------- 4) Auswahl als PDF herunterladen ----------
+
+const pdfBtn = $<HTMLButtonElement>('pdf');
+const pdfLink = $<HTMLAnchorElement>('pdf-link');
+let lastPdfUrl: string | null = null;
+
+pdfBtn.addEventListener('click', async () => {
+  pdfBtn.disabled = true;
+  showError(null);
+  setStatus('PDF wird erstellt …');
+  try {
+    const selection = await miro.board.getSelection();
+    if (selection.length === 0) {
+      setStatus('Nichts markiert.');
+      return;
+    }
+    // PDF-Bibliotheken erst bei Bedarf laden – hält das Panel schlank.
+    const { selectionToPdf } = await import('./pdf');
+    const { blob, exported, skipped } = await selectionToPdf(selection);
+
+    if (lastPdfUrl) URL.revokeObjectURL(lastPdfUrl);
+    lastPdfUrl = URL.createObjectURL(blob);
+    const filename = `miro-auswahl-${new Date().toISOString().slice(0, 10)}.pdf`;
+
+    // Ersatz-Link, falls der automatische Download im Miro-iframe blockiert wird.
+    pdfLink.href = lastPdfUrl;
+    pdfLink.download = filename;
+    pdfLink.hidden = false;
+    pdfLink.click();
+
+    const skippedInfo = skipped.length ? ` Übersprungen: ${[...new Set(skipped)].join(', ')}.` : '';
+    setStatus(`PDF mit ${exported} Element(en) erstellt.${skippedInfo}`);
+  } catch (e) {
+    reportError('PDF-Export fehlgeschlagen', e);
+    setStatus('');
+  } finally {
+    pdfBtn.disabled = false;
   }
 });
 
