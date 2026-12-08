@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <title>LaTeX</title>
+    <script src="https://miro.com/app/static/sdk/v2/miro.js"></script>
+    <script>
+      // MathJax-Konfiguration: SVG-Ausgabe ohne globalen Font-Cache,
+      // damit jedes SVG eigenständig ist und als Bild gerendert werden kann.
+      window.MathJax = {
+        tex: { packages: { '[+]': ['noerrors'] } },
+        svg: { fontCache: 'none' },
+        startup: { typeset: false },
+      };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg-full.js" defer></script>
+    <link rel="stylesheet" href="/src/app.css" />
+  </head>
+  <body>
+    <main>
+      <h1>LaTeX</h1>
+
+      <label for="src">Formel</label>
+      <textarea id="src" rows="5" spellcheck="false" placeholder="\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}"></textarea>
+
+      <div class="row">
+        <label class="inline"><input type="checkbox" id="display" checked /> Display-Modus</label>
+        <label class="inline">Farbe <input type="color" id="color" value="#1a1a1a" /></label>
+        <label class="inline">Größe <input type="number" id="size" value="24" min="8" max="200" /></label>
+      </div>
+
+      <div id="preview" class="preview" aria-live="polite"></div>
+      <p id="error" class="error" hidden></p>
+
+      <div class="buttons">
+        <button id="insert" class="primary">Auf Board einfügen</button>
+        <button id="update" class="primary" hidden>Ausgewählte Formel aktualisieren</button>
+      </div>
+
+      <hr />
+
+      <h2>Textfelder umwandeln</h2>
+      <p class="hint">
+        Markiere Textfelder, Sticky Notes oder Formen mit LaTeX (z.&nbsp;B. <code>$E=mc^2$</code>,
+        <code>$$\sum_i x_i$$</code> oder reines LaTeX) und klicke:
+      </p>
+      <label class="inline"><input type="checkbox" id="replace" checked /> Originaltext ersetzen</label>
+      <div class="buttons">
+        <button id="convert">Auswahl rendern</button>
+      </div>
+
+      <p id="status" class="status"></p>
+    </main>
+    <script type="module" src="/src/app.ts"></script>
+  </body>
+</html>

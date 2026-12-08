@@ -1,0 +1,7 @@
+# In Miro: Developer-App "LaTeX" > "App Manifest" > Inhalt hier einfügen > speichern.
+appName: LaTeX
+sdkVersion: SDK_V2
+sdkUri: http://localhost:3000
+scopes:
+  - boards:read
+  - boards:write
